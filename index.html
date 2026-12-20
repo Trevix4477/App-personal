@@ -98,7 +98,7 @@ let cur='',sd=ld(new Date()),cm=new Date();cm.setDate(1);
 
 // saludo + inicio
 const hr=new Date().getHours();
-$('#sp span').textContent=(hr<12?'Buen día':hr<19?'Buenas tardes':'Buenas noches')+(NOMBRE?', '+NOMBRE:'')+' 👋';
+$('#sp span').textContent=(hr<12?'wenas':hr<19?'Buenas eran jaja':'ya duerme')+(NOMBRE?', '+NOMBRE:'Elvis')+' 👋';
 setTimeout(()=>$('#sp').classList.add('off'),2300);
 $('#fe').textContent=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
 $('#gr').innerHTML=Object.keys(SEC).map(k=>`<div class="tile" onclick="go('${k}')"><b>${SEC[k].i}</b>${SEC[k].n}</div>`).join('');
