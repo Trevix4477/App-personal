@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17141f">
+<title>app personal</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#17141f;--c:#241f33;--t:#f4efe6;--m:#a79fbd;--a:#ffc247;--ok:#5fd9b0}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--t);font:16px/1.4 system-ui,sans-serif;min-height:100vh;padding-top:env(safe-area-inset-top)}
+button{background:none;border:0;color:var(--t);font:inherit;font-size:1.25rem;cursor:pointer;padding:6px}
+input,textarea{width:100%;background:var(--bg);color:var(--t);border:1px solid #403852;border-radius:10px;padding:12px;margin:4px 0 10px;font:inherit}
+input[type=checkbox]{width:26px;height:26px;margin:0;flex:none;accent-color:var(--ok)}
+small{display:block;color:var(--m)}
+/* saludo */
+#sp{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%,#3a2d63,#17141f 70%);display:flex;align-items:center;justify-content:center;z-index:20;transition:opacity .8s}
+#sp.off{opacity:0;pointer-events:none}
+#sp span{font-size:2.2rem;font-weight:800;letter-spacing:-.5px;animation:pop 1.8s ease both}
+@keyframes pop{0%{opacity:0;transform:scale(.6) rotate(-4deg)}35%{opacity:1;transform:scale(1.05) rotate(0)}100%{opacity:1;transform:scale(1)}}
+/* inicio */
+#h{padding:22px 16px;animation:fi .8s both}
+@keyframes fi{from{opacity:0}}
+#h h1{font-size:1.9rem;letter-spacing:-.5px}
+#h p{color:var(--m);margin:2px 0 18px;text-transform:capitalize}
+#gr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--c);border-radius:20px;padding:24px 8px;text-align:center;font-weight:600}
+.tile:active{transform:scale(.96)}
+.tile b{display:block;font-size:2.3rem;margin-bottom:4px}
+.tile:last-child{grid-column:span 2}
+/* secciones */
+header{display:flex;align-items:center;gap:6px;padding:14px 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:1.3rem}
+.it{background:var(--c);border-radius:14px;padding:12px;margin:8px 16px;display:flex;gap:10px;align-items:center}
+.it.dn b{text-decoration:line-through;opacity:.5}
+.it.on{outline:2px solid var(--a)}
+.em{text-align:center;color:var(--m);margin:40px 16px}
+.fab{position:fixed;right:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;background:var(--a);color:#17141f;font-size:2rem;box-shadow:0 4px 14px #0008}
+.pb{background:var(--a);color:#17141f;border-radius:12px;padding:13px;width:100%;font-weight:700;font-size:1rem;margin-top:6px}
+label.pb{display:block;text-align:center;width:auto;margin:6px 16px}
+.lb{color:var(--m);font-size:.85rem}
+/* ventanas */
+#md,#al{position:fixed;inset:0;background:#000b;display:none;align-items:flex-end;z-index:15}
+#md.on,#al.on{display:flex}
+.sh{background:var(--c);width:100%;border-radius:22px 22px 0 0;padding:18px;max-height:90vh;overflow:auto}
+.sh h2{margin-bottom:10px}
+/* calendario */
+.cn{display:flex;justify-content:space-between;align-items:center;padding:6px 16px;text-transform:capitalize}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px;text-align:center}
+.cg i{color:var(--m);font-style:normal}
+.cg span{padding:10px 0;border-radius:10px;position:relative}
+.cg .hoy{outline:1px solid var(--ok)}
+.cg .sel{background:var(--a);color:#17141f;font-weight:700}
+.cg u{position:absolute;bottom:3px;left:50%;width:5px;height:5px;margin-left:-2px;border-radius:50%;background:var(--ok)}
+.dt{margin:14px 16px 0;color:var(--m)}
+/* música */
+.pl{margin:8px 16px;background:linear-gradient(135deg,#4a3a8f,#241f33);border-radius:18px;padding:16px;text-align:center}
+.pl button{font-size:1.9rem;margin:4px 10px}
+</style></head><body>
+
+<div id="sp"><span></span></div>
+
+<div id="h">
+  <h1>siempre sale el sol</h1><p id="fe"></p>
+  <div id="gr"></div>
+</div>
+
+<div id="pg" hidden>
+  <header><button onclick="home()">←</button><h1 id="ti"></h1></header>
+  <div id="v"></div>
+  <button class="fab" id="fb" onclick="ad(cur==='cal'?{d:sd}:null)">＋</button>
+</div>
+
+<div id="md" onclick="if(event.target===this)this.className=''"><div class="sh" id="mf"></div></div>
+<div id="al"></div>
+
+<script>
+// ====== PERSONALIZA AQUÍ ======
+const NOMBRE = 'Elvis';   // pon tu nombre entre comillas, ej: 'Ana'
+// Cada sección: n=nombre, i=icono, f=campos [clave, texto, tipo]
+const SEC = {
+  pend:{n:'Pendientes',i:'📌',f:[['t','¿Qué tienes pendiente?'],['d','Alarma','datetime-local']]},
+  tar:{n:'Tareas',i:'✅',check:1,f:[['t','Tarea'],['d','Fecha límite','date']]},
+  cal:{n:'Calendario',i:'📅',f:[['t','Evento'],['d','Fecha','date'],['h','Hora de alarma (opcional)','time']],custom:()=>cal()},
+  jue:{n:'Juegos',i:'🎮',f:[['t','Juego'],['p','Plataforma'],['h','Horas jugadas','number'],['x','Notas','area']]},
+  rut:{n:'Rutinas',i:'🔁',daily:1,f:[['t','Rutina'],['d','Hora de aviso (todos los días)','time']]},
+  dia:{n:'Diario',i:'📓',f:[['t','Título'],['x','Escribe lo que quieras...','area']]},
+  mus:{n:'Música',i:'🎵',custom:()=>mus()}
+};
+// ==============================
+
+const $=s=>document.querySelector(s),p=n=>String(n).padStart(2,'0');
+const e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ld=d=>d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),hm=d=>p(d.getHours())+':'+p(d.getMinutes());
+let S={};try{S=JSON.parse(localStorage.getItem('mi'))||{}}catch(_){}
+const save=()=>localStorage.setItem('mi',JSON.stringify(S));
+let cur='',sd=ld(new Date()),cm=new Date();cm.setDate(1);
+
+// saludo + inicio
+const hr=new Date().getHours();
+$('#sp span').textContent=(hr<12?'wenas':hr<19?'Buenas eran jaja':'ya duerme')+(NOMBRE?', '+NOMBRE:'Elvis')+' 👋';
+setTimeout(()=>$('#sp').classList.add('off'),2300);
+$('#fe').textContent=new Date().toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'});
+$('#gr').innerHTML=Object.keys(SEC).map(k=>`<div class="tile" onclick="go('${k}')"><b>${SEC[k].i}</b>${SEC[k].n}</div>`).join('');
+
+function go(k){cur=k;if('Notification' in window&&Notification.permission==='default')Notification.requestPermission();
+  $('#h').hidden=1;$('#pg').hidden=0;$('#ti').textContent=SEC[k].i+' '+SEC[k].n;$('#fb').hidden=k==='mus';render();scrollTo(0,0)}
+function home(){$('#pg').hidden=1;$('#h').hidden=0}
+function render(){SEC[cur].custom?SEC[cur].custom():list()}
+
+// listas genéricas
+function list(){const s=SEC[cur],a=S[cur]=S[cur]||[],td=ld(new Date());
+  $('#v').innerHTML=a.length?a.map((it,i)=>{const on=s.daily?it.k===td:it.done;
+    const sub=(it.c&&cur==='dia'?[it.c]:[]).concat(s.f.slice(1).map(f=>it[f[0]]?(f[2]=='area'?e(String(it[f[0]]).slice(0,80)):e(f[1].split(' (')[0])+': '+e(it[f[0]])):'')).filter(Boolean).join(' · ');
+    return `<div class="it${on?' dn':''}">${s.check||s.daily?`<input type=checkbox ${on?'checked':''} onchange="tg(${i})">`:''}<div style="flex:1" onclick="ed(${i})"><b>${e(it.t)}</b><small>${sub}</small></div><button onclick="rm(${i})">🗑</button></div>`}).join('')
+    :'<p class="em">Aquí no hay nada todavía.<br>Toca ＋ para agregar.</p>'}
+function tg(i){const it=S[cur][i],td=ld(new Date());if(SEC[cur].daily)it.k=it.k===td?'':td;else it.done=!it.done;save();render()}
+function rm(i){if(confirm('¿Borrar esto?')){S[cur].splice(i,1);save();render()}}
+const ad=pre=>form(-1,pre),ed=i=>form(i);
+function form(i,pre){const s=SEC[cur],o=i>=0?S[cur][i]:(pre||{});
+  $('#mf').innerHTML=`<h2>${i>=0?'Editar':'Nuevo'}</h2>`+s.f.map((f,j)=>f[2]=='area'
+    ?`<textarea id=f${j} rows=8 placeholder="${f[1]}">${e(o[f[0]])}</textarea>`
+    :`<label class="lb">${f[1]}</label><input id=f${j} type="${f[2]||'text'}" value="${e(o[f[0]])}">`).join('')
+    +`<button class="pb" onclick="sv(${i})">Guardar</button>`;
+  $('#md').className='on'}
+function sv(i){const s=SEC[cur],a=S[cur]=S[cur]||[],o=i>=0?a[i]:{};
+  s.f.forEach((f,j)=>o[f[0]]=$('#f'+j).value.trim());
+  if(!o.t){alert('Escribe un nombre o título');return}
+  o.z=0;if(i<0){o.c=ld(new Date());a.push(o)}save();$('#md').className='';render()}
+
+// calendario
+function cmv(n){cm.setMonth(cm.getMonth()+n);cal()}
+function cal(){const a=S.cal=S.cal||[],y=cm.getFullYear(),m=cm.getMonth(),f=new Date(y,m,1).getDay(),n=new Date(y,m+1,0).getDate(),hoy=ld(new Date());
+  let h=`<div class="cn"><button onclick="cmv(-1)">◀</button><b>${cm.toLocaleDateString('es',{month:'long',year:'numeric'})}</b><button onclick="cmv(1)">▶</button></div><div class="cg">`+'DLMMJVS'.split('').map(d=>`<i>${d}</i>`).join('');
+  for(let i=0;i<f;i++)h+='<span></span>';
+  for(let d=1;d<=n;d++){const k=y+'-'+p(m+1)+'-'+p(d);h+=`<span class="${k===sd?'sel':''} ${k===hoy?'hoy':''}" onclick="sd='${k}';cal()">${d}${a.some(x=>x.d===k)?'<u></u>':''}</span>`}
+  const ev=a.map((x,i)=>[x,i]).filter(([x])=>x.d===sd).sort((A,B)=>(A[0].h||'').localeCompare(B[0].h||''));
+  h+=`</div><p class="dt">${sd}</p>`+(ev.length?ev.map(([x,i])=>`<div class="it"><div style="flex:1" onclick="ed(${i})"><b>${e(x.t)}</b><small>${x.h?'⏰ '+e(x.h):'Todo el día'}</small></div><button onclick="rm(${i})">🗑</button></div>`).join(''):'<p class="em">Sin eventos este día</p>');
+  $('#v').innerHTML=h}
+
+// música (se guarda en el teléfono y sigue sonando en segundo plano)
+const DB=new Promise(r=>{const q=indexedDB.open('mus',1);q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id',autoIncrement:true});q.onsuccess=()=>r(q.result)});
+const dbo=async(m,v)=>{const d=await DB;return new Promise(r=>{const s=d.transaction('s',m=='all'?'readonly':'readwrite').objectStore('s'),q=m=='all'?s.getAll():m=='add'?s.add(v):s.delete(v);q.onsuccess=()=>r(q.result);q.onerror=()=>r()})};
+let T=[],pi=-1;const au=new Audio();au.onended=()=>nx(1);
+async function mus(){T=await dbo('all')||[];
+  $('#v').innerHTML=`<label class="pb">＋ Agregar canciones<input type=file accept="audio/*" multiple hidden onchange="addm(this.files)"></label>
+  <div class="pl"><b id="np">${T[pi]?e(T[pi].name):'Elige una canción'}</b><div><button onclick="nx(-1)">⏮</button><button onclick="tp()">⏯</button><button onclick="nx(1)">⏭</button></div></div>`
+  +(T.length?T.map((t,i)=>`<div class="it${i===pi?' on':''}"><div style="flex:1" onclick="pn(${i})">🎵 ${e(t.name)}</div><button onclick="dm(${t.id})">🗑</button></div>`).join(''):'<p class="em">Agrega canciones de tu teléfono</p>')}
+async function addm(fl){for(const f of fl)await dbo('add',{name:f.name.replace(/\.[^.]+$/,''),blob:f});mus()}
+async function dm(id){if(!confirm('¿Quitar canción?'))return;if(T[pi]&&T[pi].id===id){au.pause();pi=-1}await dbo('del',id);mus()}
+function pn(i){pi=i;if(au.src)URL.revokeObjectURL(au.src);au.src=URL.createObjectURL(T[i].blob);au.play();
+  if('mediaSession' in navigator){const M=navigator.mediaSession;M.metadata=new MediaMetadata({title:T[i].name,artist:'Mi App'});
+    M.setActionHandler('play',()=>au.play());M.setActionHandler('pause',()=>au.pause());M.setActionHandler('nexttrack',()=>nx(1));M.setActionHandler('previoustrack',()=>nx(-1))}
+  if(cur==='mus')mus()}
+const tp=()=>{au.src&&(au.paused?au.play():au.pause())},nx=d=>{if(T.length)pn((pi+d+T.length)%T.length)};
+
+// alarmas (suenan mientras la app esté abierta)
+function ring(m){try{const c=new(window.AudioContext||webkitAudioContext)();[0,.4,.8].forEach(t=>{const o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start(c.currentTime+t);o.stop(c.currentTime+t+.25)})}catch(_){}
+  navigator.vibrate&&navigator.vibrate([300,150,300,150,300]);
+  try{Notification.permission==='granted'&&new Notification('⏰ Mi App',{body:m})}catch(_){}
+  $('#al').innerHTML=`<div class="sh"><h2>⏰ ${e(m)}</h2><button class="pb" onclick="$('#al').className=''">Listo</button></div>`;$('#al').className='on'}
+function tick(){const n=new Date(),td=ld(n),mn=x=>+x.slice(0,2)*60+ +x.slice(3,5),d=mn(hm(n));let ch=0;
+  (S.pend||[]).forEach(x=>{if(x.d&&!x.z&&!x.done&&new Date(x.d)<=n){x.z=1;ch=1;ring('Pendiente: '+x.t)}});
+  (S.rut||[]).forEach(x=>{if(x.d&&x.k!==td&&x.z!==td&&d-mn(x.d)>=0&&d-mn(x.d)<10){x.z=td;ch=1;ring('Rutina: '+x.t)}});
+  (S.cal||[]).forEach(x=>{if(x.h&&x.d&&!x.z){const t=new Date(x.d+'T'+x.h);if(t<=n&&n-t<6e5){x.z=1;ch=1;ring('Evento: '+x.t)}}});
+  if(ch)save()}
+setInterval(tick,15000);tick();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
